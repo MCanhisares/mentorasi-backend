@@ -1,0 +1,98 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String @default("USER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  expertProfile ExpertProfile?
+  bookings      Booking[]
+
+  @@map("users")
+}
+
+model ExpertProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  title       String
+  bio         String?
+  timezone    String
+  hourlyRate  Float?
+  avatarUrl   String?
+
+  // Public link settings
+  publicLinkId    String  @unique @default(cuid())
+  transparentMode Boolean @default(false)  // Hide expert identity on public booking page
+
+  // Google Calendar integration
+  googleCalendarId       String?
+  googleAccessToken      String?
+  googleRefreshToken     String?
+  googleTokenExpiry      DateTime?
+  googleCalendarSyncEnabled Boolean @default(false)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  availabilities Availability[]
+  bookings     Booking[]
+
+  @@map("expert_profiles")
+}
+
+model Availability {
+  id        String   @id @default(cuid())
+  expertId  String
+  dayOfWeek Int      // 0-6 (Sunday-Saturday)
+  startTime String   // HH:MM format
+  endTime   String   // HH:MM format
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  expert ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+
+  @@map("availabilities")
+}
+
+model Booking {
+  id        String       @id @default(cuid())
+  expertId  String
+  userId    String?      // Optional - null for guest bookings
+  startTime DateTime
+  endTime   DateTime
+  status    String @default("SCHEDULED")
+  notes     String?
+  meetLink  String?
+
+  // Guest booking fields
+  guestEmail String?
+  guestName  String?
+
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  expert ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  user   User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("bookings")
+}
+
+
